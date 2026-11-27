@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WITCH#0 — Melee stats -- DS2 Any% Hitless</title>
+<meta name="description" content="WITCH#0 — Melee stats -- DS2 Any% Hitless -- every attempt, every hit.">
+<meta property="og:title" content="WITCH#0 — Melee stats -- DS2 Any% Hitless">
+<meta name="theme-color" content="#191325">
+<style>
+/* Purple data, green for "ahead", on faintly purple surfaces. Every colour
+   below was run through the palette validator against these exact surfaces:
+   the series purple clears the lightness band, the chroma floor and 3:1 in both
+   modes, and every ink clears 4.5:1. Green stays reserved for status -- it is
+   never a series colour -- so nothing depends on telling purple from green. */
+:root { color-scheme: light dark; }
+.viz-root {
+  color-scheme: light;
+  --surface-1: #fdfcfe; --page: #f7f4fb;
+  --text-primary: #1a1425; --text-secondary: #574b68; --muted: #756989;
+  --gridline: #e7e1f0; --baseline: #cfc5de;
+  --series-1: #7c3aed; --good: #15803d; --critical: #be123c;
+  --border: rgba(26,20,37,0.12);
+  --glow: rgba(124,58,237,0.07);
+  /* Alice's green. One value for both themes: 3.2:1 on this surface and
+     5.5:1 on the dark one, so it reads on black and on white as asked. */
+  --witch: #16a34a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #191325; --page: #0e0a15;
+    --text-primary: #f5f1fa; --text-secondary: #c3b6d6; --muted: #9c8fb2;
+    --gridline: #2a2138; --baseline: #3a2f4d;
+    --series-1: #9d7bf5; --good: #4ade80; --critical: #fb7185;
+    --border: rgba(245,241,250,0.12);
+    --glow: rgba(157,123,245,0.10);
+    --witch: #16a34a;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #191325; --page: #0e0a15;
+  --text-primary: #f5f1fa; --text-secondary: #c3b6d6; --muted: #9c8fb2;
+  --gridline: #2a2138; --baseline: #3a2f4d;
+  --series-1: #9d7bf5; --good: #4ade80; --critical: #fb7185;
+  --border: rgba(245,241,250,0.12);
+  --glow: rgba(157,123,245,0.10);
+  --witch: #16a34a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px;
+  line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+
+header.top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  margin-bottom: 4px; }
+h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; color: var(--series-1); }
+h1 .name { color: var(--text-secondary); font-weight: 400; }
+.sub { color: var(--text-secondary); margin: 0 0 22px; }
+.sub code { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 5px; padding: 1px 6px; }
+
+button.theme { margin-left: auto; background: var(--surface-1); color: var(--text-secondary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+  cursor: pointer; font: inherit; font-size: 13px; }
+button.theme:hover { color: var(--text-primary); }
+
+/* The rank rides in the header next to the code and name -- it is part of who
+   this page is about, not a separate finding. */
+.rank { display: inline-flex; align-items: center; gap: 9px; padding: 4px 13px 4px 5px;
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 999px; text-decoration: none; color: inherit;
+  align-self: center; }
+.rank svg.rank-badge { flex: none; display: block; }
+.rank .tier { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.rank .rating { font-size: 12.5px; color: var(--text-secondary);
+  font-variant-numeric: tabular-nums; }
+.rank:hover .tier { text-decoration: underline; }
+@media (max-width: 560px) { .rank .rating { display: none; } }
+
+/* The decorative panel. Same card, same grid, same markers as a real chart --
+   but no numbers, no axis labels and no reference line, so it never reads as a
+   claim about anything. */
+/* Shrink-wrapped and centred: a full-width panel around a hat this size would
+   read as a chart that failed to load. */
+.decor-card { display: flex; align-items: center; justify-content: center;
+  padding: 14px 18px; margin: 0 auto 20px; width: max-content; max-width: 100%; }
+
+/* The tiles keep their four-across grid and the hat takes the column beside
+   them, stretched to the same height as the two rows. */
+.stats-row { display: grid; grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px; align-items: stretch; margin-bottom: 30px; }
+.stats-row .tiles { margin-bottom: 0; }
+.stats-row .decor-card { margin: 0; width: auto; height: 100%; }
+@media (max-width: 1000px) { .stats-row { grid-template-columns: 1fr; } }
+
+nav.views { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+nav.views a { text-decoration: none; font-size: 13px; padding: 6px 13px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-secondary); }
+nav.views a:hover { color: var(--text-primary); }
+nav.views a[aria-current="page"] { background: var(--series-1); color: #fff;
+  border-color: transparent; font-weight: 600; }
+
+/* Four across, so the eight tiles make two full rows instead of a ragged one. */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 30px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .tiles { grid-template-columns: 1fr; } }
+.tile { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; text-transform: uppercase;
+  letter-spacing: 0.05em; }
+.tile .value { font-size: 30px; font-weight: 650; letter-spacing: -0.02em;
+  margin-top: 2px; white-space: nowrap; }
+.tile .value.long { font-size: 23px; }
+.tile .note { color: var(--muted); font-size: 12px; }
+.tile .value.good { color: var(--good); }
+.tile .value.bad { color: var(--critical); }
+
+section.card { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 20px 16px; margin-bottom: 18px; }
+section.card.feature { box-shadow: 0 0 0 1px var(--glow), 0 6px 26px var(--glow); }
+section.card h2 { font-size: 15px; margin: 0 0 2px; letter-spacing: -0.005em; }
+section.card p.hint { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+/* stretch, not start: two cards sitting side by side should end level, even
+   when one has three times the rows. */
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 18px; align-items: stretch; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 22px; align-items: start; }
+.split h3 { font-size: 12px; margin: 0 0 6px; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.05em; }
+
+.bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px; margin-top: 16px; padding-top: 16px;
+  border-top: 1px solid var(--gridline); }
+.band-label { font-size: 13px; font-weight: 600; }
+.band-range { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.band-rate { font-size: 26px; font-weight: 650; color: var(--series-1);
+  letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.band-n { color: var(--text-secondary); font-size: 12px; }
+.band.thin .band-rate { color: var(--muted); }
+.band-thin { color: var(--critical); font-size: 12px; margin-top: 2px; }
+
+svg.chart { width: 100%; height: auto; overflow: visible; display: block; }
+/* The icon sprite: present in the DOM so <use> can reach it, occupying nothing. */
+svg.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+svg.chart text { font-family: inherit; }
+.tick { fill: var(--muted); font-size: 11px; }
+.goal { fill: var(--good); font-size: 11px; font-weight: 650; }
+.tick.even { fill: var(--text-secondary); font-size: 10.5px; letter-spacing: 0.04em; }
+.cat { fill: var(--text-primary); font-size: 12.5px; }
+.cat.tiny { font-size: 11px; fill: var(--text-secondary); }
+/* Knock the surface colour out from behind value labels so a gridline or the
+   "even" rule never runs through the digits. */
+.val { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums;
+  paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px;
+  stroke-linejoin: round; }
+.val .n, .n { fill: var(--muted); font-size: 11px; }
+.mid { text-anchor: middle; }
+g.mark { cursor: default; }
+g.mark:hover path, g.mark:focus path, g.mark:hover circle, g.mark:focus circle
+  { filter: brightness(1.12); }
+g.mark:focus { outline: none; }
+
+details.tv { margin-top: 10px; }
+details.tv > summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px;
+  list-style: none; }
+details.tv > summary::before { content: "table "; color: var(--muted); }
+details.tv[open] > summary { margin-bottom: 8px; }
+
+table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.grid th, table.grid td { text-align: left; padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--gridline); }
+table.grid th { color: var(--text-secondary); font-weight: 600; font-size: 12px;
+  text-transform: uppercase; letter-spacing: 0.04em; }
+table.grid td.num, table.grid th.num { text-align: right;
+  font-variant-numeric: tabular-nums; padding-right: 14px; }
+table.grid tbody tr:hover { background: color-mix(in srgb, var(--series-1) 7%, transparent); }
+/* Icon and name in a table cell. The icon never shrinks and never pushes the
+   row height around. */
+/* The per-character drill-down. Panels are hidden until one is targeted by
+   a link, so this needs no script and no state. They live in their own
+   full-width card: opening one inside the character card would stretch its
+   neighbour in .cols and leave a void beside it. */
+section.card.detail { scroll-margin-top: 16px; }
+/* Jumping to a panel should land on the card's title, not crop it off. */
+.drill-panel { display: none; scroll-margin-top: 76px; }
+.drill-panel:target { display: block; }
+.drill-panel:focus { outline: none; }
+/* CSS cannot look backwards without :has(), so the panel shown by default
+   sits after the others and a plain sibling selector hides it. */
+.drill-panel:target ~ .drill-default { display: none; }
+.drill-note { font-size: 12px; color: var(--muted); margin-left: auto; }
+.drill-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 4px 0 8px; }
+.drill-record { color: var(--text-secondary); font-size: 13px;
+  font-variant-numeric: tabular-nums; }
+.drill-gap { font-size: 12px; font-variant-numeric: tabular-nums; }
+.drill-gap.good { color: var(--good); }
+.drill-gap.bad { color: var(--critical); }
+.drill-close { margin-left: auto; font-size: 12px; color: var(--muted); }
+svg.chart a.row-link { cursor: pointer; }
+svg.chart a.row-link:hover .cat, svg.chart a.row-link:focus .cat {
+  fill: var(--series-1); }
+svg.chart a.row-link:focus { outline: 2px solid var(--series-1);
+  outline-offset: -2px; }
+
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who svg.ic { width: 18px; height: 18px; flex: none; display: block; }
+.who .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.w { color: var(--good); font-weight: 600; }
+.l { color: var(--critical); font-weight: 600; }
+
+p.empty { color: var(--muted); font-size: 13px; margin: 6px 0 2px; }
+
+/* Challenge pages. The hero is the first thing on the page because progress
+   toward the goal is the story; win rate and record sit below it. */
+section.card.hero { padding: 18px 22px 14px; margin-bottom: 18px; }
+.hero-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+  margin-bottom: 12px; }
+.hero-status { font-size: 13px; font-weight: 650; color: var(--series-1);
+  text-transform: uppercase; letter-spacing: 0.06em; }
+.hero-rules { color: var(--text-secondary); font-size: 13px; }
+.hero-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 6px; }
+@media (max-width: 900px) { .hero-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hero-tiles .tile { border: none; padding: 4px 0; background: none; }
+.hero-records { color: var(--text-secondary); font-size: 12.5px; margin-top: 4px;
+  font-variant-numeric: tabular-nums; }
+.hero-records b { color: var(--text-primary); font-weight: 600; }
+.hero-note { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+.stamp { display: inline-block; border: 2px solid var(--good); color: var(--good);
+  border-radius: 8px; padding: 4px 12px; font-weight: 700; font-size: 15px;
+  letter-spacing: 0.02em; }
+.track { fill: var(--gridline); }
+.track-fill { fill: var(--series-1); }
+.track-done { fill: var(--good); }
+.track-tick { stroke: var(--baseline); stroke-width: 1.5; }
+.track-best { stroke: var(--text-secondary); stroke-width: 2; }
+.track-now { fill: var(--surface-1); stroke: var(--series-1); stroke-width: 3; }
+.banner { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-left: 4px solid var(--series-1); border-radius: 10px;
+  padding: 10px 14px; margin: 0 0 18px; font-size: 13.5px; }
+.banner a { color: var(--series-1); font-weight: 600; }
+/* Noise: a rate on too few games is drawn faint, and every bar carries its
+   likely range, so a 100% off three games cannot pass for a result. */
+g.mark.thin path, g.mark.thin .val { opacity: 0.45; }
+path.ci { stroke: var(--text-secondary); stroke-width: 1.5; fill: none; }
+tr.thin td { color: var(--muted); }
+line.season { stroke: var(--muted); stroke-width: 1.5; }
+.season-label { font-style: italic; }
+table.grid td.cp { text-align: center; font-variant-numeric: tabular-nums;
+  padding-right: 6px; }
+table.grid th.cp { text-align: center; }
+td.cp .n { display: block; }
+td.cp.thin { color: var(--muted); }
+td.cp.good { color: var(--good); font-weight: 600; }
+td.cp.bad { color: var(--critical); font-weight: 600; }
+footer { color: var(--muted); font-size: 12px; margin-top: 26px; }
+
+#tip { position: fixed; z-index: 9; pointer-events: none; opacity: 0;
+  transition: opacity .1s; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.16); max-width: 300px; }
+#tip.on { opacity: 1; }
+
+@media print { button.theme { display: none; } details.tv { display: block; } }
+
+.tiles.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stats-row .tiles.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .tiles.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tiles.six, .stats-row .tiles.six {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-secondary);
+  font-size: 12px; margin: 0 0 10px; align-items: center; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+  margin-right: 6px; vertical-align: middle; }
+.legend i.dot { width: 7px; height: 7px; border-radius: 50%; }
+.runs-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
+  align-items: start; margin-bottom: 18px; }
+.runs-split > section.card { margin-bottom: 0; }
+.runs-split .detail { position: sticky; top: 14px; }
+@media (max-width: 900px) { .runs-split { grid-template-columns: 1fr; }
+  .runs-split .detail { position: static; } }
+.runs-wrap { overflow-x: auto; }
+table.grid td.idx a { color: var(--series-1); text-decoration: none; font-weight: 600; }
+table.grid td.idx a:hover { text-decoration: underline; }
+.prog { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.prog svg { display: block; }
+.prog .frac { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.run-meta { color: var(--muted); font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: 0.06em; }
+h3.run-head { font-size: 17px; margin: 4px 0 10px; letter-spacing: -0.01em; }
+ol.run-splits { list-style: none; margin: 0; padding: 0; }
+ol.run-splits li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--gridline); }
+ol.run-splits li i { width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid var(--baseline); }
+ol.run-splits li.ok i { background: var(--series-1); border-color: var(--series-1); }
+ol.run-splits li.hit i { background: var(--critical); border-color: var(--critical); }
+ol.run-splits li.after i { border-color: var(--muted); }
+ol.run-splits li.no .nm { color: var(--muted); }
+ol.run-splits .nm { display: flex; flex-direction: column; font-size: 13.5px; }
+ol.run-splits small { color: var(--muted); font-size: 11.5px; }
+ol.run-splits .t { color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 13px; }
+.run-total { display: flex; justify-content: space-between; border-top: 1px solid var(--baseline);
+  padding-top: 9px; margin-top: 2px; font-size: 13.5px; }
+.run-total span { color: var(--muted); }
+.run-total.sub { border-top: 0; padding-top: 2px; margin-top: 0; }
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<header class="top">
+  <h1>DS2 Any% Hitless</h1>
+  <button class="theme" id="theme" type="button">Toggle theme</button>
+</header>
+<p class="sub">no attempts yet</p>
+<nav class="views"><a href="random-to-plat.html">Random to Plat</a><a href="index.html">DK to Diamond</a><a href="ds2-hitless.html" aria-current="page">DS2 Any% Hitless</a></nav>
+<section class="card"><h2>Nothing to show yet</h2><p class="hint">can&#x27;t find the hitless-recorder data folder at C:\Users\alice\Downloads\WitchStats\hitless-recorder\data Start <code>record.bat</code> with AutoHitCounter open before a run, and attempts appear here after the next publish.</p></section>
+<footer>Built from AutoHitCounter via hitless-recorder. Hitless progress counts up
+to a run's first hit; runs that keep going after a hit count in full under hits
+per split and completed runs. Times are in-game. Resets at the first split with
+no hits and under 10 seconds are left out.</footer>
+</div>
+<div id="tip" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  function show(e, text) {
+    tip.textContent = text;
+    tip.classList.add('on');
+    var x = (e.clientX || 0) + 14, y = (e.clientY || 0) + 16;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = window.innerWidth - w - 8;
+    if (y + h > window.innerHeight - 8) y = (e.clientY || 0) - h - 12;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hide() { tip.classList.remove('on'); }
+  document.addEventListener('mousemove', function (e) {
+    var g = e.target.closest ? e.target.closest('g.mark') : null;
+    if (g && g.dataset.tip) show(e, g.dataset.tip); else hide();
+  });
+  document.addEventListener('focusin', function (e) {
+    var g = e.target.closest ? e.target.closest('g.mark') : null;
+    if (!g || !g.dataset.tip) return hide();
+    var r = g.getBoundingClientRect();
+    show({ clientX: r.left + r.width / 2, clientY: r.top }, g.dataset.tip);
+  });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('scroll', hide, true);
+
+  var btn = document.getElementById('theme');
+  btn.addEventListener('click', function () {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (!document.documentElement.hasAttribute('data-theme')) {
+      dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+    btn.textContent = dark ? 'Dark mode' : 'Light mode';
+  });
+})();
+</script>
+</body>
+</html>
